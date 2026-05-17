@@ -144,6 +144,9 @@ async function languageDefaultCommands(
   if (languages.includes("python")) {
     return pythonDefaultCommands(root);
   }
+  if (languages.includes("ruby")) {
+    return rubyDefaultCommands(root);
+  }
 
   return {
     typecheck: null,
@@ -203,6 +206,9 @@ async function detectPackageManagers(root: string): Promise<string[]> {
     if (await pathExists(join(root, file))) {
       found.push(name);
     }
+  }
+  if ((await pathExists(join(root, "Gemfile"))) && !found.includes("bundler")) {
+    found.push("bundler");
   }
   if (!found.includes("swiftpm") && (await containsFileNamed(root, "Package.swift", 5))) {
     found.push("swiftpm");
@@ -309,6 +315,30 @@ function pythonRunCommand(runner: string | null, command: string): string {
     return `hatch run ${command}`;
   }
   return command;
+}
+
+async function rubyDefaultCommands(root: string): Promise<ProjectCommands> {
+  const testCommand = await railsTestCommand(root);
+  return {
+    typecheck: "bundle exec rubocop --format simple",
+    lint: null,
+    format: null,
+    test: testCommand,
+  };
+}
+
+async function railsTestCommand(root: string): Promise<string | null> {
+  const rspecPath = join(root, ".rspec");
+  if (await pathExists(rspecPath)) {
+    const content = await readFile(rspecPath, "utf8");
+    const options = content
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line !== "" && !line.startsWith("#"))
+      .join(" ");
+    return options === "" ? "bundle exec rspec" : `bundle exec rspec ${options}`;
+  }
+  return "bundle exec rspec";
 }
 
 async function pythonProjectInfo(root: string): Promise<PythonProjectInfo> {
@@ -702,6 +732,8 @@ async function detectLanguages(root: string): Promise<string[]> {
     ["python", "setup.py"],
     ["python", "setup.cfg"],
     ["python", "requirements.txt"],
+    ["ruby", "Gemfile"],
+    ["ruby", "Rakefile"],
   ];
   const languages: string[] = [];
   for (const [language, file] of checks) {

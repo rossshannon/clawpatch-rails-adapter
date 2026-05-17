@@ -36,6 +36,7 @@ Review categories:
 - missing/weak tests
 - release/build hazards
 - maintainability risks with concrete impact
+\${frameworkReviewGuidance(feature)}
 
 Inspect owned files, context files, and linked tests. Treat included tests as first-class
 evidence of intended behavior. If tests contradict a suspected bug, either skip it or
@@ -68,6 +69,23 @@ JSON shape:
 
 Files:
 ${fileBlocks.join("\n\n")}`;
+}
+
+function frameworkReviewGuidance(feature: FeatureRecord): string {
+  if (!feature.tags.some((tag) => tag === "rails" || tag === "ruby")) {
+    return "";
+  }
+  return [
+    "",
+    "Rails/Ruby finding templates:",
+    "- Controllers/routes: check authentication, authorization, tenant scoping, strong params, CSRF-sensitive actions, redirects, and HTTP status/API contract mismatches.",
+    "- Models/forms/validators: check validations, callbacks with side effects, transaction boundaries, enum/state-machine transitions, uniqueness/race bugs, and tenant/data leakage.",
+    "- Services/jobs/mailers: check idempotency, retry safety, external API failure handling, secret handling, background job concurrency, and partial-write rollback behavior.",
+    "- Queries/decorators/serializers/views: check N+1 queries, authorization-dependent fields, unsafe HTML rendering, escaping, JSON contract drift, and accidental exposure of internal data.",
+    "- Migrations/schema: check irreversible or destructive changes, nullable/backfill rollout safety, concurrent index safety, lock-heavy operations, and data-loss risks.",
+    "- Frontend React/Vite slices: check API contract assumptions, stale state, missing loading/error states with behavioral impact, and auth/tenant-sensitive UI branching.",
+    "- RuboCop/RSpec/build config: check whether gates fail closed, whether security scanners are blocking or allow-failure, whether generated todo files hide new regressions, and whether test selection can silently skip relevant specs.",
+  ].join("\\n");
 }
 
 export async function buildRevalidatePrompt(root: string, findingJson: string): Promise<string> {
