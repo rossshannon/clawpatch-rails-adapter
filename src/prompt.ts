@@ -36,7 +36,7 @@ Review categories:
 - missing/weak tests
 - release/build hazards
 - maintainability risks with concrete impact
-\${frameworkReviewGuidance(feature)}
+${frameworkReviewGuidance(feature)}
 
 Inspect owned files, context files, and linked tests. Treat included tests as first-class
 evidence of intended behavior. If tests contradict a suspected bug, either skip it or
@@ -85,7 +85,7 @@ function frameworkReviewGuidance(feature: FeatureRecord): string {
     "- Migrations/schema: check irreversible or destructive changes, nullable/backfill rollout safety, concurrent index safety, lock-heavy operations, and data-loss risks.",
     "- Frontend React/Vite slices: check API contract assumptions, stale state, missing loading/error states with behavioral impact, and auth/tenant-sensitive UI branching.",
     "- RuboCop/RSpec/build config: check whether gates fail closed, whether security scanners are blocking or allow-failure, whether generated todo files hide new regressions, and whether test selection can silently skip relevant specs.",
-  ].join("\\n");
+  ].join("\n");
 }
 
 export async function buildRevalidatePrompt(root: string, findingJson: string): Promise<string> {

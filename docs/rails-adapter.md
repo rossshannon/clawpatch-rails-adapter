@@ -38,4 +38,3 @@ Rails-tagged review prompts now explicitly ask the model to check:
 Rails apps often hide review-relevant behavior across conventions rather than explicit imports. The mapper therefore groups by Rails responsibility and trust boundary instead of treating every Ruby file as a generic library.
 
 That gives Clawpatch better review prompts for the bugs Rails apps actually tend to have: tenant leaks, skipped auth, unsafe background retries, destructive migrations, N+1s, callback side effects, and Rails/React API drift.
-

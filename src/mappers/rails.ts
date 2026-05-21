@@ -1,15 +1,9 @@
 import { lstat, readdir, readFile } from "node:fs/promises";
-import { basename, dirname, join } from "node:path";
+import { basename, join } from "node:path";
 import { pathExists } from "../fs.js";
 import { partitionFileGroups } from "./grouping.js";
 import { isSafeDirectory, isSafeFile, nearbyTests, shouldSkip, walk } from "./shared.js";
 import { FeatureSeed, SeedFileRef, SeedTestRef } from "./types.js";
-
-type RailsSourceGroup = {
-  label: string;
-  files: string[];
-  kind: FeatureSeed["kind"];
-};
 
 const RAILS_SOURCE_DIRS: Array<{
   dir: string;
@@ -99,10 +93,10 @@ export async function railsSeeds(root: string): Promise<FeatureSeed[]> {
   const testPrefixes = ["spec/"];
 
   // 1. Gemfile + Gemfile.lock as package manifest
-  seeds.push(await gemfileSeed(root, testCommand));
+  seeds.push(await gemfileSeed(root));
 
   // 2. Rake tasks as CLI commands
-  seeds.push(...(await rakeTaskSeeds(root, testCommand)));
+  seeds.push(...(await rakeTaskSeeds(root)));
 
   // 3. Rails source groups (models, controllers, services, etc.)
   for (const { dir, kind, label, trustBoundaries } of RAILS_SOURCE_DIRS) {
@@ -155,7 +149,7 @@ async function railsTestCommand(root: string): Promise<string | null> {
   return "bundle exec rspec";
 }
 
-async function gemfileSeed(root: string, testCommand: string | null): Promise<FeatureSeed> {
+async function gemfileSeed(root: string): Promise<FeatureSeed> {
   const gemfileLockPath = join(root, "Gemfile.lock");
   const ownedFiles: SeedFileRef[] = [{ path: "Gemfile", reason: "Ruby gem manifest" }];
   if (await pathExists(gemfileLockPath)) {
@@ -188,7 +182,7 @@ async function gemfileSeed(root: string, testCommand: string | null): Promise<Fe
   };
 }
 
-async function rakeTaskSeeds(root: string, testCommand: string | null): Promise<FeatureSeed[]> {
+async function rakeTaskSeeds(root: string): Promise<FeatureSeed[]> {
   const seeds: FeatureSeed[] = [];
   const rakefilePath = "Rakefile";
   if (!(await isSafeFile(root, join(root, rakefilePath)))) {
