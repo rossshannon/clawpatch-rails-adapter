@@ -160,6 +160,83 @@ describe("mapFeatures", () => {
     expect(titles).not.toContain("Route /about");
   });
 
+  it("maps Rails projects into framework-native feature slices", async () => {
+    const root = await fixtureRoot("clawpatch-map-rails-");
+    await writeFixture(root, "Gemfile", "source 'https://rubygems.org'\ngem 'rails'\n");
+    await writeFixture(root, ".rspec", "--format progress\n");
+    await writeFixture(
+      root,
+      "config/application.rb",
+      "class Application < Rails::Application; end\n",
+    );
+    await writeFixture(
+      root,
+      "config/routes.rb",
+      "Rails.application.routes.draw do; resources :orders; end\n",
+    );
+    await writeFixture(root, "app/models/order.rb", "class Order < ApplicationRecord; end\n");
+    await writeFixture(root, "spec/models/order_spec.rb", "RSpec.describe Order do; end\n");
+    await writeFixture(
+      root,
+      "app/controllers/orders_controller.rb",
+      "class OrdersController < ApplicationController; end\n",
+    );
+    await writeFixture(root, "spec/requests/orders_spec.rb", "RSpec.describe 'orders' do; end\n");
+    await writeFixture(
+      root,
+      "app/jobs/sync_order_job.rb",
+      "class SyncOrderJob < ApplicationJob; end\n",
+    );
+    await writeFixture(root, "app/views/orders/show.html.erb", "<%= @order.id %>\n");
+    await writeFixture(
+      root,
+      "app/javascript/orders/show.tsx",
+      "export function ShowOrder() { return null; }\n",
+    );
+    await writeFixture(
+      root,
+      "db/migrate/20240101000000_create_orders.rb",
+      "class CreateOrders < ActiveRecord::Migration[7.1]; end\n",
+    );
+    await writeFixture(root, "db/schema.rb", "ActiveRecord::Schema.define do; end\n");
+    await writeFixture(
+      root,
+      "lib/custom_cops/no_foo.rb",
+      "module CustomCops; class NoFoo; end; end\n",
+    );
+
+    const project = await detectProject(root);
+    const result = await mapFeatures(root, project, []);
+    const titles = result.features.map((feature) => feature.title);
+    const model = result.features.find((feature) => feature.title === "Rails model app/models");
+    const controller = result.features.find(
+      (feature) => feature.title === "Rails controller app/controllers",
+    );
+    const frontend = result.features.find(
+      (feature) => feature.title === "Rails frontend app/javascript",
+    );
+
+    expect(project.detected.languages).toContain("ruby");
+    expect(project.detected.packageManagers).toContain("bundler");
+    expect(titles).toContain("Ruby gem manifest");
+    expect(titles).toContain("Rails config config/routes.rb");
+    expect(titles).toContain("Rails job app/jobs");
+    expect(titles).toContain("Rails views orders/orders");
+    expect(titles).toContain("Rails migrations db/migrate");
+    expect(titles).toContain("Rails custom RuboCop cops");
+    expect(model?.tags).toEqual(expect.arrayContaining(["rails", "ruby", "model"]));
+    expect(model?.tests).toEqual([
+      { path: "spec/models/order_spec.rb", command: "bundle exec rspec --format progress" },
+    ]);
+    expect(controller?.trustBoundaries).toEqual(
+      expect.arrayContaining(["network", "user-input", "auth"]),
+    );
+    expect(controller?.tests).toEqual([
+      { path: "spec/requests/orders_spec.rb", command: "bundle exec rspec --format progress" },
+    ]);
+    expect(frontend?.kind).toBe("ui-flow");
+  });
+
   it("maps generated package bins back to source entries", async () => {
     const root = await fixtureRoot("clawpatch-map-bin-source-");
     await writeFixture(
